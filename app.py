@@ -76,6 +76,12 @@ selected_category = st.sidebar.multiselect("انتخاب دسته‌بندی:", 
 
 # اعمال فیلترها روی دیتابیس
 filtered_df = df[(df['Product_Category'].isin(selected_type)) & (df['Product_Category'].isin(selected_category))]
+st.write("نام ستون‌ها:", df.columns.tolist())
+st.write("تعداد ردیف‌های فایل:", len(df))
+st.write("تعداد ردیف‌های پس از فیلتر:", len(filtered_df))
+st.write("نمونه از داده‌ها:", df.head())
+st.write("نوع ستون فروش:", df["Total_Sales"].dtype)
+st.write("مجموع فروش خام:", df["Total_Sales"].sum())
 
 # --- بخش آمارهای کلیدی (KPIs) ---
 st.subheader("📊 خلاصه وضعیت مالی")
