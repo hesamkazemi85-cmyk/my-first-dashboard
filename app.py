@@ -29,7 +29,8 @@ st.set_page_config(page_title="داشبورد مدیریت کافه", page_icon=
 @st.cache_data
 def load_data():
     df = pd.read_excel('cleaned_sales_data.xlsx')
-    df['Date'] = pd.to_datetime(df['Date'])
+    df['Date'] = pd.to_datetime(df['Date'], errors='coerce')
+
     df['Month'] = df['Date'].dt.to_period('M').astype(str)
     return df
 
