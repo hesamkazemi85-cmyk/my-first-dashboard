@@ -1,131 +1,112 @@
-import sys
-
-# این بخش یک ترفند برای اصلاح خودکار فایل است
-# قبل از اینکه بقیه کد اجرا شود، فایل را می‌خواند و اصلاح می‌کند
-import os
-
-file_path = __file__
-with open(file_path, 'r', encoding='utf-8') as f:
-    content = f.read()
-
-# اصلاح True به True و False به False
-corrected_content = content.replace(' True ', ' True ').replace(' True,', ' True,').replace(' True)', ' True)').replace('True', 'True')
-corrected_content = corrected_content.replace(' False ', ' False ').replace(' False,', ' False,').replace(' False)', ' False)').replace('False', 'False')
-
-# دوباره محتوای اصلاح شده را در فایل می‌نویسد
-with open(file_path, 'w', encoding='utf-8') as f:
-    f.write(corrected_content)
-
-# حالا برنامه به صورت عادی ادامه می‌یابد...
-
-import pandas as pd
 import streamlit as st
+import pandas as pd
 import plotly.express as px
 
-# تنظیمات صفحه وب
-st.set_page_config(page_title="داشبورد مدیریت کافه", page_icon="☕", layout="wide")
+# تنظیمات صفحه
+st.set_page_config(page_title="داشبورد تحلیل فروش", layout="wide")
 
-# ۱. بارگذاری داده‌ها از فایل اکسل
+# بارگذاری داده‌ها
 @st.cache_data
 def load_data():
-    # 1. لود کردن فایل
     df = pd.read_excel("cleaned_sales_data.xlsx")
-    
-    # 2. حذف فاصله‌های اضافه از نام ستون‌ها (مثل "Date " به "Date")
     df.columns = df.columns.str.strip()
     
-    # 3. نگاشت هوشمند (Mapping)
-    # اگر در فایل جدید، اسم ستون چیزی غیر از استاندارد بود، اینجا اصلاحش می‌کنیم
-    mapping = {
-        'Type': 'Product_Category',
-        'Category': 'Product_Category',
-        'date': 'Date',
-        'city': 'City',
-        'sales': 'Total_Sales',
-        'amount': 'Total_Sales'
-    }
-    
-    # اعمال تغییرات نام ستون‌ها بر اساس نقشه بالا
-    df = df.rename(columns=mapping)
-    
-    # 4. تبدیل نوع ستون‌ها برای جلوگیری از خطای قبلی
+    # تبدیل تاریخ به فرمت استاندارد
     if 'Date' in df.columns:
         df['Date'] = pd.to_datetime(df['Date'], errors='coerce')
-    
+        
+    # اطمینان از عددی بودن ستون فروش
+    if 'Total_Sales' in df.columns:
+        df['Total_Sales'] = pd.to_numeric(df['Total_Sales'], errors='coerce').fillna(0)
+        
     return df
 
-
 df = load_data()
-df = load_data()
-st.write("ستون‌های موجود در فایل شما این‌ها هستند:", df.columns.tolist()) # این خط را اضافه کن
 
-# عنوان داشبورد
-st.title("☕ داشبورد مدیریتی و مالی کافه و بیسترو")
-st.markdown("این داشبورد برای تحلیل فروش، هزینه‌ها و رفتار مشتریان طراحی شده است.")
+# --- سایدبار برای فیلترها ---
+st.sidebar.header("🔍 فیلترهای داشبورد")
 
-# --- نوار کناری (Sidebar) برای فیلترها ---
-st.sidebar.header("🎛️ فیلترهای کنترلی")
+# فیلتر دسته‌بندی محصول
+if 'Product_Category' in df.columns:
+    categories = df['Product_Category'].dropna().unique().tolist()
+    selected_categories = st.sidebar.multiselect("انتخاب دسته‌بندی:", categories, default=categories)
+else:
+    selected_categories = []
+    st.sidebar.error("ستون Product_Category پیدا نشد!")
 
-# فیلتر نوع تراکنش (درآمد یا هزینه)
-type_options = df['Product_Category'].unique().tolist()
-selected_type = st.sidebar.multiselect("انتخاب نوع تراکنش:", type_options, default=type_options)
+# فیلتر شهر
+if 'City' in df.columns:
+    cities = df['City'].dropna().unique().tolist()
+    selected_cities = st.sidebar.multiselect("انتخاب شهر:", cities, default=cities)
+else:
+    selected_cities = []
+    st.sidebar.error("ستون City پیدا نشد!")
 
-# فیلتر دسته‌بندی
-category_options = df["City"].dropna().unique().tolist()
-selected_category = st.sidebar.multiselect(
-    "انتخاب شهر:",
-    category_options,
-    default=category_options
-)
-
-# اعمال فیلترها روی دیتابیس
+# اعمال فیلترها روی دیتافریم اصلی
 filtered_df = df[
-    df["Product_Category"].isin(selected_type)
-    & df["City"].isin(selected_category)
+    df['Product_Category'].isin(selected_categories) & 
+    df['City'].isin(selected_cities)
 ]
 
+# --- بدنه اصلی داشبورد ---
+st.title("📊 داشبورد تحلیل فروش و درآمد")
 
+# نمایش تعداد ردیف‌ها برای اینکه مطمئن شویم داده خوانده شده
+st.write(f"تعداد ردیف‌های نمایش داده شده: {len(filtered_df)} از کل {len(df)} ردیف")
 
-# --- بخش آمارهای کلیدی (KPIs) ---
-st.subheader("📊 خلاصه وضعیت مالی")
-total_income = df[df['Product_Category'] == 'Income']['Total_Sales'].sum()
-total_expense = df[df['Product_Category'] == 'Expense']['Total_Sales'].sum()
-net_profit = total_income - total_expense
-
+# کارت‌های آماری (KPIs)
 col1, col2, col3 = st.columns(3)
-col1.metric("کل درآمد", f"${total_income:,.2f}")
-col2.metric("کل هزینه‌ها", f"${total_expense:,.2f}")
-col3.metric("سود خالص", f"${net_profit:,.2f}", delta=f"${net_profit:,.2f}")
+with col1:
+    total_sales = filtered_df['Total_Sales'].sum() if 'Total_Sales' in filtered_df.columns else 0
+    st.metric("مجموع فروش کل", f"{total_sales:,.0f}")
+
+with col2:
+    total_qty = filtered_df['Quantity'].sum() if 'Quantity' in filtered_df.columns else 0
+    st.metric("تعداد کل فروش", f"{total_qty:,.0f}")
+
+with col3:
+    avg_price = filtered_df['Price_Per_Unit'].mean() if 'Price_Per_Unit' in filtered_df.columns else 0
+    st.metric("میانگین قیمت واحد", f"{avg_price:,.0f}")
 
 st.divider()
 
-# --- نمودارها ---
-col_a, col_b = st.columns(2)
+# نمودارها
+col_left, col_right = st.columns(2)
 
-with col_a:
-    st.subheader("📈 روند درآمد در طول زمان")
-    income_df = filtered_df[filtered_df['Product_Category'] == 'Income']
-    daily_income = income_df.groupby('Date')['Total_Sales'].sum().reset_index()
-    fig_line = px.line(daily_income, x='Date', y='Total_Sales', title="روند فروش روزانه", template="plotly_white")
-    st.plotly_chart(fig_line, use_container_width=True)
+with col_left:
+    st.subheader("روند فروش روزانه")
+    if not filtered_df.empty and 'Date' in filtered_df.columns:
+        daily_sales = filtered_df.groupby('Date')['Total_Sales'].sum().reset_index()
+        fig_line = px.line(daily_sales, x='Date', y='Total_Sales', template="plotly_white")
+        st.plotly_chart(fig_line, use_container_width=True)
+    else:
+        st.warning("داده‌ای برای نمایش روند روزانه وجود ندارد.")
 
-with col_b:
-    st.subheader("🥧 سهم هزینه‌ها بر اساس دسته‌بندی")
-    expense_df = filtered_df[filtered_df['Product_Category'] == 'Expense']
-    fig_pie = px.pie(expense_df, names='Product_Category', values='Total_Sales', title="تفکیک هزینه‌ها", hole=0.4, template="plotly_white")
-    st.plotly_chart(fig_pie, use_container_width=True)
+with col_right:
+    st.subheader("سهم فروش هر دسته‌بندی")
+    if not filtered_df.empty and 'Product_Category' in filtered_df.columns:
+        cat_sales = filtered_df.groupby('Product_Category')['Total_Sales'].sum().reset_index()
+        fig_pie = px.pie(cat_sales, values='Total_Sales', names='Product_Category')
+        st.plotly_chart(fig_pie, use_container_width=True)
+    else:
+        st.warning("داده‌ای برای نمایش سهم دسته‌بندی وجود ندارد.")
 
-# نمودار سوم: پراکندگی مشتریان و فروش
-st.subheader("👥 رابطه تعداد مشتری و میزان فروش")
-if not income_df.empty and 'Customer_Count' in income_df.columns:
-    fig_scatter = px.scatter(
-        income_df, x='Customer_Count', y='Amount', color='Item',
-        title="تاثیر تعداد مشتری روی مبلغ فاکتور/فروش",
-        template="plotly_white"
-    )
-    st.plotly_chart(fig_scatter, use_container_width=True)
-
-# نمایش جدول داده‌های خام فیلتر شده
 st.divider()
-with st.expander("مشاهده جدول داده‌های خام"):
-    st.dataframe(filtered_df)
+
+# نمودار میله‌ای شهرها
+st.subheader("میزان فروش در شهرهای مختلف")
+if not filtered_df.empty and 'City' in filtered_df.columns:
+    city_sales = filtered_df.groupby('City')['Total_Sales'].sum().reset_index()
+    fig_bar = px.bar(city_sales, x='City', y='Total_Sales', color='City')
+    st.plotly_chart(fig_bar, use_container_width=True)
+else:
+    st.warning("داده‌ای برای نمایش شهرهای مختلف وجود ندارد.")
+
+# جدول داده‌ها
+with st.expander("مشاهده جدول خام داده‌ها"):
+    st.dataframe(filtered_df, use_container_width=True)
+
+
+
+
+
