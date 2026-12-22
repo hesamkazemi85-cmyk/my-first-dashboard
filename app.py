@@ -79,8 +79,8 @@ filtered_df = df[(df['Product_Category'].isin(selected_type)) & (df['Product_Cat
 
 # --- بخش آمارهای کلیدی (KPIs) ---
 st.subheader("📊 خلاصه وضعیت مالی")
-total_income = df[df['Product_Category'] == 'Income']['Amount'].sum()
-total_expense = df[df['Product_Category'] == 'Expense']['Amount'].sum()
+total_income = df[df['Product_Category'] == 'Income']['Total_Sales'].sum()
+total_expense = df[df['Product_Category'] == 'Expense']['Total_Sales'].sum()
 net_profit = total_income - total_expense
 
 col1, col2, col3 = st.columns(3)
@@ -96,7 +96,7 @@ col_a, col_b = st.columns(2)
 with col_a:
     st.subheader("📈 روند درآمد در طول زمان")
     income_df = filtered_df[filtered_df['Product_Category'] == 'Income']
-    daily_income = income_df.groupby('Date')['Amount'].sum().reset_index()
+    daily_income = income_df.groupby('Date')['Total_Sales'].sum().reset_index()
     fig_line = px.line(daily_income, x='Date', y='Amount', title="روند فروش روزانه", template="plotly_white")
     st.plotly_chart(fig_line, use_container_width=True)
 
