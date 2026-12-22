@@ -97,7 +97,7 @@ with col_a:
     st.subheader("📈 روند درآمد در طول زمان")
     income_df = filtered_df[filtered_df['Product_Category'] == 'Income']
     daily_income = income_df.groupby('Date')['Total_Sales'].sum().reset_index()
-    fig_line = px.line(daily_income, x='Date', y='Amount', title="روند فروش روزانه", template="plotly_white")
+    fig_line = px.line(daily_income, x='Date', y='Total_Sales', title="روند فروش روزانه", template="plotly_white")
     st.plotly_chart(fig_line, use_container_width=True)
 
 with col_b:
