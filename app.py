@@ -28,11 +28,32 @@ st.set_page_config(page_title="داشبورد مدیریت کافه", page_icon=
 # ۱. بارگذاری داده‌ها از فایل اکسل
 @st.cache_data
 def load_data():
-    df = pd.read_excel('cleaned_sales_data.xlsx')
-    df['Date'] = pd.to_datetime(df['Date'], errors='coerce')
-
-    df['Month'] = df['Date'].dt.to_period('M').astype(str)
+    # 1. لود کردن فایل
+    df = pd.read_excel("cleaned_sales_data.xlsx")
+    
+    # 2. حذف فاصله‌های اضافه از نام ستون‌ها (مثل "Date " به "Date")
+    df.columns = df.columns.str.strip()
+    
+    # 3. نگاشت هوشمند (Mapping)
+    # اگر در فایل جدید، اسم ستون چیزی غیر از استاندارد بود، اینجا اصلاحش می‌کنیم
+    mapping = {
+        'Type': 'Product_Category',
+        'Category': 'Product_Category',
+        'date': 'Date',
+        'city': 'City',
+        'sales': 'Total_Sales',
+        'amount': 'Total_Sales'
+    }
+    
+    # اعمال تغییرات نام ستون‌ها بر اساس نقشه بالا
+    df = df.rename(columns=mapping)
+    
+    # 4. تبدیل نوع ستون‌ها برای جلوگیری از خطای قبلی
+    if 'Date' in df.columns:
+        df['Date'] = pd.to_datetime(df['Date'], errors='coerce')
+    
     return df
+
 
 df = load_data()
 df = load_data()
