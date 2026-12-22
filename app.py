@@ -71,7 +71,7 @@ type_options = df['Product_Category'].unique().tolist()
 selected_type = st.sidebar.multiselect("انتخاب نوع تراکنش:", type_options, default=type_options)
 
 # فیلتر دسته‌بندی
-category_options = df['Category'].unique().tolist()
+category_options = df['Product_Category'].unique().tolist()
 selected_category = st.sidebar.multiselect("انتخاب دسته‌بندی:", category_options, default=category_options)
 
 # اعمال فیلترها روی دیتابیس
