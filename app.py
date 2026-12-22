@@ -67,7 +67,7 @@ st.markdown("این داشبورد برای تحلیل فروش، هزینه‌�
 st.sidebar.header("🎛️ فیلترهای کنترلی")
 
 # فیلتر نوع تراکنش (درآمد یا هزینه)
-type_options = df['Type'].unique().tolist()
+type_options = df['Product_Category'].unique().tolist()
 selected_type = st.sidebar.multiselect("انتخاب نوع تراکنش:", type_options, default=type_options)
 
 # فیلتر دسته‌بندی
@@ -75,11 +75,11 @@ category_options = df['Category'].unique().tolist()
 selected_category = st.sidebar.multiselect("انتخاب دسته‌بندی:", category_options, default=category_options)
 
 # اعمال فیلترها روی دیتابیس
-filtered_df = df[(df['Type'].isin(selected_type)) & (df['Category'].isin(selected_category))]
+filtered_df = df[(df['Product_Category'].isin(selected_type)) & (df['Category'].isin(selected_category))]
 
 # --- بخش آمارهای کلیدی (KPIs) ---
 st.subheader("📊 خلاصه وضعیت مالی")
-total_income = df[df['Type'] == 'Income']['Amount'].sum()
+total_income = df[df['Product_Category'] == 'Income']['Amount'].sum()
 total_expense = df[df['Type'] == 'Expense']['Amount'].sum()
 net_profit = total_income - total_expense
 
@@ -102,7 +102,7 @@ with col_a:
 
 with col_b:
     st.subheader("🥧 سهم هزینه‌ها بر اساس دسته‌بندی")
-    expense_df = filtered_df[filtered_df['Type'] == 'Expense']
+    expense_df = filtered_df[filtered_df['Product_Category'] == 'Expense']
     fig_pie = px.pie(expense_df, names='Category', values='Amount', title="تفکیک هزینه‌ها", hole=0.4, template="plotly_white")
     st.plotly_chart(fig_pie, use_container_width=True)
 
