@@ -1,0 +1,98 @@
+import sys
+
+# این بخش یک ترفند برای اصلاح خودکار فایل است
+# قبل از اینکه بقیه کد اجرا شود، فایل را می‌خواند و اصلاح می‌کند
+import os
+
+file_path = __file__
+with open(file_path, 'r', encoding='utf-8') as f:
+    content = f.read()
+
+# اصلاح True به True و False به False
+corrected_content = content.replace(' True ', ' True ').replace(' True,', ' True,').replace(' True)', ' True)').replace('True', 'True')
+corrected_content = corrected_content.replace(' False ', ' False ').replace(' False,', ' False,').replace(' False)', ' False)').replace('False', 'False')
+
+# دوباره محتوای اصلاح شده را در فایل می‌نویسد
+with open(file_path, 'w', encoding='utf-8') as f:
+    f.write(corrected_content)
+
+# حالا برنامه به صورت عادی ادامه می‌یابد...
+
+import pandas as pd
+import streamlit as st
+import plotly.express as px
+
+# تنظیمات صفحه وب
+st.set_page_config(page_title="داشبورد مدیریت کافه", page_icon="☕", layout="wide")
+
+# ۱. بارگذاری داده‌ها از فایل اکسل
+@st.cache_data
+def load_data():
+    df = pd.read_excel('cafe_business_data.xlsx')
+    df['Date'] = pd.to_datetime(df['Date'])
+    df['Month'] = df['Date'].dt.to_period('M').astype(str)
+    return df
+
+df = load_data()
+
+# عنوان داشبورد
+st.title("☕ داشبورد مدیریتی و مالی کافه و بیسترو")
+st.markdown("این داشبورد برای تحلیل فروش، هزینه‌ها و رفتار مشتریان طراحی شده است.")
+
+# --- نوار کناری (Sidebar) برای فیلترها ---
+st.sidebar.header("🎛️ فیلترهای کنترلی")
+
+# فیلتر نوع تراکنش (درآمد یا هزینه)
+type_options = df['Type'].unique().tolist()
+selected_type = st.sidebar.multiselect("انتخاب نوع تراکنش:", type_options, default=type_options)
+
+# فیلتر دسته‌بندی
+category_options = df['Category'].unique().tolist()
+selected_category = st.sidebar.multiselect("انتخاب دسته‌بندی:", category_options, default=category_options)
+
+# اعمال فیلترها روی دیتابیس
+filtered_df = df[(df['Type'].isin(selected_type)) & (df['Category'].isin(selected_category))]
+
+# --- بخش آمارهای کلیدی (KPIs) ---
+st.subheader("📊 خلاصه وضعیت مالی")
+total_income = df[df['Type'] == 'Income']['Amount'].sum()
+total_expense = df[df['Type'] == 'Expense']['Amount'].sum()
+net_profit = total_income - total_expense
+
+col1, col2, col3 = st.columns(3)
+col1.metric("کل درآمد", f"${total_income:,.2f}")
+col2.metric("کل هزینه‌ها", f"${total_expense:,.2f}")
+col3.metric("سود خالص", f"${net_profit:,.2f}", delta=f"${net_profit:,.2f}")
+
+st.divider()
+
+# --- نمودارها ---
+col_a, col_b = st.columns(2)
+
+with col_a:
+    st.subheader("📈 روند درآمد در طول زمان")
+    income_df = filtered_df[filtered_df['Type'] == 'Income']
+    daily_income = income_df.groupby('Date')['Amount'].sum().reset_index()
+    fig_line = px.line(daily_income, x='Date', y='Amount', title="روند فروش روزانه", template="plotly_white")
+    st.plotly_chart(fig_line, use_container_width=True)
+
+with col_b:
+    st.subheader("🥧 سهم هزینه‌ها بر اساس دسته‌بندی")
+    expense_df = filtered_df[filtered_df['Type'] == 'Expense']
+    fig_pie = px.pie(expense_df, names='Category', values='Amount', title="تفکیک هزینه‌ها", hole=0.4, template="plotly_white")
+    st.plotly_chart(fig_pie, use_container_width=True)
+
+# نمودار سوم: پراکندگی مشتریان و فروش
+st.subheader("👥 رابطه تعداد مشتری و میزان فروش")
+if not income_df.empty and 'Customer_Count' in income_df.columns:
+    fig_scatter = px.scatter(
+        income_df, x='Customer_Count', y='Amount', color='Item',
+        title="تاثیر تعداد مشتری روی مبلغ فاکتور/فروش",
+        template="plotly_white"
+    )
+    st.plotly_chart(fig_scatter, use_container_width=True)
+
+# نمایش جدول داده‌های خام فیلتر شده
+st.divider()
+with st.expander("مشاهده جدول داده‌های خام"):
+    st.dataframe(filtered_df)
