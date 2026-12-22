@@ -35,6 +35,8 @@ def load_data():
     return df
 
 df = load_data()
+df = load_data()
+st.write("ستون‌های موجود در فایل شما این‌ها هستند:", df.columns.tolist()) # این خط را اضافه کن
 
 # عنوان داشبورد
 st.title("☕ داشبورد مدیریتی و مالی کافه و بیسترو")
