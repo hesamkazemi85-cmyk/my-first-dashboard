@@ -103,7 +103,7 @@ with col_a:
 with col_b:
     st.subheader("🥧 سهم هزینه‌ها بر اساس دسته‌بندی")
     expense_df = filtered_df[filtered_df['Product_Category'] == 'Expense']
-    fig_pie = px.pie(expense_df, names='Category', values='Amount', title="تفکیک هزینه‌ها", hole=0.4, template="plotly_white")
+    fig_pie = px.pie(expense_df, names='Product_Category', values='Total_Sales', title="تفکیک هزینه‌ها", hole=0.4, template="plotly_white")
     st.plotly_chart(fig_pie, use_container_width=True)
 
 # نمودار سوم: پراکندگی مشتریان و فروش
