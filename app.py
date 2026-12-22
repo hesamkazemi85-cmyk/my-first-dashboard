@@ -28,7 +28,7 @@ st.set_page_config(page_title="داشبورد مدیریت کافه", page_icon=
 # ۱. بارگذاری داده‌ها از فایل اکسل
 @st.cache_data
 def load_data():
-    df = pd.read_excel('cafe_business_data.xlsx')
+    df = pd.read_excel('cleaned_sales_data.xlsx')
     df['Date'] = pd.to_datetime(df['Date'])
     df['Month'] = df['Date'].dt.to_period('M').astype(str)
     return df
